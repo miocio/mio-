@@ -248,7 +248,16 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.min.js"></script>
+<script>
+if(typeof Hands === "undefined"){
+  window.__handsCDN = "https://unpkg.com/@mediapipe/hands@0.4.1675469240/";
+  document.write('<script src="' + window.__handsCDN + 'hands.min.js"><\/script>');
+}else{
+  window.__handsCDN = "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
+}
+</script>
 <script>
 /* =====================================================================
    星尘 · 手势交互 3D 粒子系统
@@ -256,6 +265,13 @@
    ===================================================================== */
 (function(){
 "use strict";
+
+if(typeof THREE === "undefined"){
+  document.getElementById("statusText").textContent = "依赖加载失败 · 请检查网络后刷新";
+  const t = document.getElementById("toast"); t.textContent = "Three.js 加载失败，请确认能访问 CDN";
+  t.classList.add("show");
+  return;
+}
 
 const COUNT = 42000;                 // 主粒子数
 const TAU = Math.PI * 2;
@@ -907,6 +923,12 @@ function onResults(res){
 async function initHands(){
   try{
     setStatus("", "加载手势模型…");
+    if(typeof Hands === "undefined"){
+      setStatus("warn", "手势库加载失败 · 鼠标模式");
+      $("camWrap").classList.add("off");
+      showToast("手势模型加载失败，已启用鼠标模式");
+      return;
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
       video:{ width:{ideal:640}, height:{ideal:480}, facingMode:"user" }, audio:false
     });
@@ -915,8 +937,8 @@ async function initHands(){
     $("camWrap").classList.remove("off");
     cameraOn = true;
 
-    const hands = new Hands({locateFile: f =>
-      `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+    const HANDS_CDN = window.__handsCDN || "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/";
+    const hands = new Hands({locateFile: f => HANDS_CDN + f});
     hands.setOptions({
       maxNumHands:1, modelComplexity:1,
       minDetectionConfidence:0.6, minTrackingConfidence:0.55
